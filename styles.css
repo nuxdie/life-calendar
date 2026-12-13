@@ -65,3 +65,20 @@ aside { width: 26% }
   figcaption { margin-top: 14px; font-size: 11px }
   .leg { padding: 8px 4px }
 }
+.places-note { font-size:12px; color:var(--muted); margin:0 6px 12px }
+.home { align-items:center; padding:4px 6px }
+.home .name { overflow-wrap:anywhere }
+.trip-heading { display:flex; align-items:center; gap:10px; padding:13px 6px 7px; margin:10px 0 0; border-top:1px solid var(--quiet); font-size:14px }
+.trip-heading .dot { width:11px }
+.trip { display:grid; grid-template-columns:65px 1fr; gap:6px; text-align:left; width:100%; align-items:baseline; padding:5px 6px; font-size:13px; line-height:1.35 }
+.trip[aria-pressed=true] { background:#173832; color:#79ffdf }
+figcaption small { width:100%; font-size:11px }
+@media(min-width:971px) {
+  main:has(.places) figure { position:sticky; top:20px }
+  .places { width:28% }
+  section:has(.places) { gap:2% }
+}
+@media(max-width:970px) {
+  aside.places { display:block }
+  .homes,.trips { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:2px 14px }
+}
