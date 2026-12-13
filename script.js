@@ -113,14 +113,14 @@ function renderGrid() {
 }
 
 // Trips are keyed by the Monday of each week, including brief visits.
-const routes = [["May 2016", "Japan"], ["Dec 2016", "Dominican Republic"], ["Feb 2017", "Greece → Italy → Czechia → France → Italy → Latvia"], ["Mar 2017", "Switzerland"], ["Mar 2017", "Estonia → Latvia → Estonia"], ["May 2017", "Netherlands → France → Serbia"], ["Feb 2018", "Belgium"], ["Jul 2018", "Belgium"], ["Feb 2019", "UAE → Philippines → South Korea → Hong Kong → Macau → Malaysia → Myanmar → Singapore → Australia → New Zealand"], ["Feb 2020", "Germany → Mexico → Peru → Chile → Argentina → Brazil"], ["Aug 2020", "Poland"], ["Sep 2020", "Italy"], ["Jul 2021", "Germany"], ["Oct 2021", "Maldives"], ["Dec 2021", "Denmark → Sweden → Norway"], ["Feb 2022", "Switzerland"], ["May 2022", "France → Italy"], ["Jun 2022", "Spain → Cuba → Spain"], ["Jul 2022", "Belgium → Luxembourg → Belgium"], ["Oct 2022", "Iceland"], ["Jan 2023", "Argentina → Uruguay → Falkland Islands → Antarctica → Argentina → Chile → Brazil → Portugal"], ["Aug 2023", "UK → Ireland → UK"], ["Aug 2024", "Italy"], ["Sep 2024", "Spain"]];
+const routes = [["May 2016", "Japan"], ["Dec 2016", "Dominican Republic"], ["Feb 2017", "Greece → Italy → Czechia → France → Italy → Latvia"], ["Mar 2017", "Switzerland"], ["Mar 2017", "Estonia → Latvia → Estonia"], ["May 2017", "Netherlands → France → Serbia"], ["Feb 2018", "Belgium"], ["Jul 2018", "Belgium"], ["Feb 2019", "UAE → Philippines → South Korea → Hong Kong → Macau → Malaysia → Myanmar → Singapore → Australia → New Zealand → UAE"], ["Feb 2020", "Germany → Mexico → Peru → Chile → Argentina → Brazil → Portugal"], ["Aug 2020", "Poland"], ["Sep 2020", "Italy"], ["Jul 2021", "Germany"], ["Oct 2021", "Qatar → Maldives → Qatar"], ["Dec 2021", "Denmark → Sweden → Norway"], ["Feb 2022", "Switzerland"], ["May 2022", "France → Italy"], ["Jun 2022", "Spain → Cuba → Spain"], ["Jul 2022", "Belgium → Luxembourg → Belgium"], ["Oct 2022", "Iceland"], ["Jan 2023", "France → Argentina → Uruguay → Falkland Islands → Antarctica → Argentina → Chile → Brazil → Portugal"], ["Aug 2023", "UK → Ireland → UK"], ["Aug 2024", "Italy"], ["Sep 2024", "Spain"]];
 const visits = {"2016-05-30": [[0, "Japan"]],
   "2016-06-06": [[0, "Japan"]],
   "2016-12-19": [[1, "Dominican Republic"]],
   "2016-12-26": [[1, "Dominican Republic"]],
   "2017-01-02": [[1, "Dominican Republic"]],
-  "2017-01-30": [[2, "Greece → Italy"], [2, "Czechia"]],
-  "2017-02-06": [[2, "Czechia"], [2, "France"], [2, "Italy → Latvia"]],
+  "2017-01-30": [[2, "Greece → Italy", "Connections · Greece → Italy"], [2, "Czechia"]],
+  "2017-02-06": [[2, "Czechia"], [2, "France"], [2, "Italy → Latvia", "Connections · Italy → Latvia"]],
   "2017-02-27": [[3, "Switzerland"]],
   "2017-03-06": [[3, "Switzerland"]],
   "2017-03-20": [[4, "Estonia → Latvia → Estonia"]],
@@ -129,39 +129,39 @@ const visits = {"2016-05-30": [[0, "Japan"]],
   "2018-02-19": [[6, "Belgium"]],
   "2018-07-23": [[7, "Belgium"]],
   "2018-07-30": [[7, "Belgium"]],
-  "2019-02-04": [[8, "UAE"]],
-  "2019-02-11": [[8, "Philippines"], [8, "South Korea"], [8, "Hong Kong"]],
-  "2019-02-18": [[8, "Hong Kong"], [8, "Macau"], [8, "Malaysia"], [8, "Myanmar"]],
+  "2019-02-04": [[8, "UAE", "Stopover · UAE"]],
+  "2019-02-11": [[8, "Philippines", "Stopover · Philippines"], [8, "South Korea"], [8, "Hong Kong"]],
+  "2019-02-18": [[8, "Hong Kong"], [8, "Macau"], [8, "Malaysia", "Stopover · Malaysia"], [8, "Myanmar"]],
   "2019-02-25": [[8, "Myanmar"], [8, "Singapore"], [8, "Australia"]],
-  "2019-03-04": [[8, "Australia"], [8, "New Zealand"]],
-  "2020-02-03": [[9, "Germany"], [9, "Mexico"]],
+  "2019-03-04": [[8, "Australia"], [8, "New Zealand"], [8, "UAE", "Connection · UAE"]],
+  "2020-02-03": [[9, "Germany", "Connection · Germany"], [9, "Mexico"]],
   "2020-02-10": [[9, "Peru"], [9, "Chile"]],
   "2020-02-17": [[9, "Chile"], [9, "Argentina"]],
   "2020-02-24": [[9, "Argentina"], [9, "Brazil"]],
-  "2020-03-02": [[9, "Brazil"]],
+  "2020-03-02": [[9, "Brazil"], [9, "Portugal", "Connection · Portugal"]],
   "2020-08-10": [[10, "Poland"]],
   "2020-09-28": [[11, "Italy"]],
   "2021-07-05": [[12, "Germany"]],
-  "2021-10-11": [[13, "Maldives"]],
+  "2021-10-11": [[13, "Qatar", "Connection · Qatar"], [13, "Maldives"]],
   "2021-10-18": [[13, "Maldives"]],
-  "2021-10-25": [[13, "Maldives"]],
+  "2021-10-25": [[13, "Maldives"], [13, "Qatar", "Connection · Qatar"]],
   "2021-12-13": [[14, "Denmark"]],
   "2021-12-20": [[14, "Denmark"], [14, "Sweden"], [14, "Norway"]],
   "2021-12-27": [[14, "Norway"]],
   "2022-02-21": [[15, "Switzerland"]],
   "2022-05-09": [[16, "France"]],
-  "2022-05-16": [[16, "France"], [16, "Italy"]],
-  "2022-06-20": [[17, "Spain"], [17, "Cuba"]],
+  "2022-05-16": [[16, "France"], [16, "Italy", "Connection · Italy"]],
+  "2022-06-20": [[17, "Spain", "Connection · Spain"], [17, "Cuba"]],
   "2022-06-27": [[17, "Cuba"]],
   "2022-07-04": [[17, "Cuba"]],
-  "2022-07-11": [[17, "Cuba"], [17, "Spain"]],
-  "2022-07-18": [[18, "Belgium"], [18, "Luxembourg"], [18, "Belgium"]],
+  "2022-07-11": [[17, "Cuba"], [17, "Spain", "Connection · Spain"]],
+  "2022-07-18": [[18, "Belgium", "Connection · Belgium"], [18, "Luxembourg"], [18, "Belgium", "Connection · Belgium"]],
   "2022-10-17": [[19, "Iceland"]],
   "2022-10-24": [[19, "Iceland"]],
-  "2022-12-26": [[20, "Argentina"]],
+  "2022-12-26": [[20, "France", "Connection · France"], [20, "Argentina"]],
   "2023-01-02": [[20, "Argentina"], [20, "Uruguay"], [20, "Falkland Islands"]],
   "2023-01-09": [[20, "Antarctica"], [20, "Argentina"]],
-  "2023-01-16": [[20, "Chile"], [20, "Brazil"], [20, "Portugal"]],
+  "2023-01-16": [[20, "Chile"], [20, "Brazil", "Connection · Brazil"], [20, "Portugal", "Connection · Portugal"]],
   "2023-08-14": [[21, "UK"]],
   "2023-08-21": [[21, "UK"], [21, "Ireland"]],
   "2023-08-28": [[21, "Ireland"], [21, "UK"]],
@@ -236,8 +236,8 @@ function showWeek({ cell, start, travel }) {
     element("span", "", date + " · age " + cell.dataset.age),
     element("strong", "", travel ? routeLabel(travel) : cell.dataset.event)
   );
-  for (const stop of travel || []) {
-    if (stop[2]) detail.append(element("small", "", stop[2]));
+  for (const note of new Set((travel || []).map(stop => stop[2]).filter(Boolean))) {
+    detail.append(element("small", "", note));
   }
 }
 
