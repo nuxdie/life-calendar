@@ -1,39 +1,29 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Life in Weeks</title>
-    <meta name="description" content="A life visualized — every square is one week">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=2">
-  </head>
-  <body>
-
-    <!-- Floating header -->
-    <header class="hud">
-      <div class="hud-left">
-        <span class="hud-age" id="hud-age"></span>
-        <span class="hud-detail" id="hud-detail"></span>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life in Weeks</title>
+  <meta name="description" content="One square for every week of my life.">
+  <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Life in Weeks</h1>
+        <p><span id="hud-age"></span> · <span id="hud-detail"></span></p>
       </div>
-      <button class="hud-btn" id="legend-toggle" aria-label="Toggle legend">Phases</button>
+      <nav aria-label="View" id="views"></nav>
     </header>
-
-    <!-- Legend drawer -->
-    <aside class="legend-drawer" id="legend-drawer" hidden>
-      <div class="legend-inner" id="legend-inner"></div>
-    </aside>
-
-    <!-- The grid -->
-    <div class="grid-viewport" id="grid-viewport">
-      <div class="grid" id="grid"></div>
-    </div>
-
-    <!-- Tooltip -->
-    <div class="tip" id="tip" hidden></div>
-
-    <script src="script.js?v=2"></script>
-  </body>
+    <section>
+      <figure>
+        <div class="grid" id="grid" aria-label="Weeks from birth, one row per year of life"></div>
+        <figcaption id="detail"></figcaption>
+      </figure>
+      <aside aria-label="Colour key" id="legend"></aside>
+    </section>
+  </main>
+  <script src="script.js?v=3"></script>
+</body>
 </html>
