@@ -4,26 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Life in Weeks</title>
-  <meta name="description" content="One square for every week of my life.">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <meta name="description" content="Each square is one week. Every row starts on the first Monday on or after my birthday, 15 April.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23377783' d='M1 1h14v14H1zm16 0h14v14H17zM1 17h14v14H1z'/%3E%3Ccircle cx='24' cy='24' r='7' fill='%23df6246'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <main>
     <header>
-      <div>
-        <h1>Life in Weeks</h1>
-        <p><span id="hud-age"></span> · <span id="hud-detail"></span></p>
+      <div><h1>Life in Weeks</h1>
+        <p>Each square is one week. Every row starts on the first Monday on or after my birthday, 15 April.</p>
       </div>
-      <nav aria-label="View" id="views"></nav>
+      <div class="summary"><div id="hud"></div>
+        <div class="key"><span><i class="swatch"></i>Chapter</span><span><i class="dot"></i>Trip</span><span><i class="line"></i>Project</span></div>
+      </div>
     </header>
-    <section>
-      <figure>
-        <div class="grid" id="grid" aria-label="Weeks from birth, one row per year of life"></div>
-        <figcaption id="detail"></figcaption>
-      </figure>
-      <aside aria-label="Colour key" id="legend"></aside>
+    <figure>
+      <div class="axis row"><span class="year">Year</span><span class="age">Age</span><div id="months"></div>
+        <div class="label"><span>Chapter</span><span>Weeks</span><span>Share</span></div>
+      </div>
+      <div id="grid" aria-label="Life in Weeks"></div>
+      <figcaption>Select a week or label for details. Use the arrow keys to move between weeks.</figcaption>
+    </figure>
+    <details id="index">
+      <summary>Trip index <span id="totals"></span></summary>
+      <p>Weeks with travel include short visits and connections.</p>
+      <div id="routes"></div>
+    </details>
+    <section id="reader" aria-label="Week details">
+      <button id="prev" aria-label="Previous week">←</button>
+      <div id="detail" aria-live="polite"></div>
+      <button id="next" aria-label="Next week">→</button>
+      <button id="reset">This week</button>
     </section>
   </main>
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=6"></script>
 </body>
 </html>

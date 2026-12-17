@@ -69,49 +69,6 @@ function ageAt(day) {
 function fmtDate(d) {
   return d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short", year: "numeric" });
 }
-function renderHUD() {
-  const age = ageAt(today);
-  const pct = (100 * (today - birthDate) / (birthday(80) - birthDate)).toFixed(1);
-
-  document.getElementById("hud-age").textContent = `${age} years`;
-  document.getElementById("hud-detail").textContent =
-    `${weeksLived.toLocaleString()} weeks \u00b7 ${pct}% of 80y`;
-}
-
-const grid = document.getElementById("grid");
-const legend = document.getElementById("legend");
-const nav = document.getElementById("views");
-const detail = document.getElementById("detail");
-const weeks = [];
-let filter;
-
-function element(tag, cls, text) {
-  const node = document.createElement(tag);
-  node.className = cls;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function renderGrid() {
-  // A row contains every week starting at this age, sometimes 53.
-  for (let age = 0; age < ageAt(today) + 6; age++) {
-    const labelled = age % 5 === 0;
-    grid.append(element("span", "yr", labelled ? birthday(age).getUTCFullYear() : ""));
-    const next = Math.ceil((birthday(age + 1) - birthDate) / MS_WEEK);
-    while (weeks.length < next) {
-      const i = weeks.length;
-      const start = new Date(+birthDate + i * MS_WEEK);
-      const cell = element("div", i === weeksLived ? "w w-now" : "w");
-      cell.dataset.week = i + 1;
-      cell.dataset.date = start.toISOString().slice(0, 10);
-      cell.dataset.age = i === weeksLived ? ageAt(today) : age;
-      weeks.push({ cell, start });
-      grid.append(cell);
-    }
-    grid.append(element("span", "ag", labelled ? age : ""));
-  }
-}
-
 // Trips are keyed by the Monday of each week, including brief visits.
 const routes = [["May 2016", "Japan"], ["Dec 2016", "Dominican Republic"], ["Feb 2017", "Greece → Italy → Czechia → France → Italy → Latvia"], ["Mar 2017", "Switzerland"], ["Mar 2017", "Estonia → Latvia → Estonia"], ["May 2017", "Netherlands → France → Serbia"], ["Feb 2018", "Belgium"], ["Jul 2018", "Belgium"], ["Feb 2019", "UAE → Philippines → South Korea → Hong Kong → Macau → Malaysia → Myanmar → Singapore → Australia → New Zealand → UAE"], ["Feb 2020", "Germany → Mexico → Peru → Chile → Argentina → Brazil → Portugal"], ["Aug 2020", "Poland"], ["Sep 2020", "Italy"], ["Jul 2021", "Germany"], ["Oct 2021", "Qatar → Maldives → Qatar"], ["Dec 2021", "Denmark → Sweden → Norway"], ["Feb 2022", "Switzerland"], ["May 2022", "France → Italy"], ["Jun 2022", "Spain → Cuba → Spain"], ["Jul 2022", "Belgium → Luxembourg → Belgium"], ["Oct 2022", "Iceland"], ["Jan 2023", "France → Argentina → Uruguay → Falkland Islands → Antarctica → Argentina → Chile → Brazil → Portugal"], ["Aug 2023", "UK → Ireland → UK"], ["Aug 2024", "Italy"], ["Sep 2024", "Spain"]];
 const visits = {"2016-05-30": [[0, "Japan"]],
@@ -170,145 +127,348 @@ const visits = {"2016-05-30": [[0, "Japan"]],
   "2024-08-19": [[22, "Italy"]],
   "2024-09-23": [[23, "Spain"]],
   "2024-09-30": [[23, "Spain"]]};
-const travelColor = "#51e1bf";
-let chosenWeek;
-
-function routeLabel(stops) {
-  return stops.map(s => s[1]).join(" → ");
+// Display names for the map. The trip index keeps every stop in order.
+const captions = [
+  "Japan", "Dominican Rep.", "Czechia & France", "Switzerland", "Baltics",
+  "Netherlands, France & Serbia", "Belgium", "Belgium", "Asia & Oceania",
+  "Mexico to Brazil", "Poland", "Italy", "Germany", "Maldives", "Scandinavia",
+  "Switzerland", "France", "Cuba", "Luxembourg", "Iceland", "South America & Antarctica",
+  "UK & Ireland", "Italy", "Spain"
+];
+const palette = [
+  "#c78e4d", "#639d84", "#e7bb55", "#428e9c", "#7472a8", "#bb6357",
+  "#7087a0", "#b46589", "#b7824e", "#326da1", "#78994e", "#d45936"
+];
+const colors = new Map([...new Set(chapters.map(c => c.name))].map((name,i) => [name,palette[i]]));
+const get = id => document.getElementById(id);
+function make(tag, cls, text) {
+  const node = document.createElement(tag);
+  node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }
+const grid = get("grid"), detail = get("detail");
+const weeks = [], rows = [], homes = [], keys = [];
+const startYear = birthDate.getUTCFullYear();
+const count = n => n.toLocaleString("en-US");
+const formatDay = new Intl.DateTimeFormat("en-GB",{timeZone:"UTC",day:"numeric",month:"short",year:"numeric"});
+const date = d => formatDay.format(d);
+const share = n => (100*n/(weeksLived+1)).toFixed(1) + "%";
+const range = e => fmtDate(e.startDate) + " – " + (e.endDate === today ? "now" : fmtDate(e.endDate));
+const currentAge = ageAt(today);
+const pct = (100 * (today - birthDate) / (birthday(80) - birthDate)).toFixed(1);
+get("hud").textContent = currentAge + " years  ·  " + count(weeksLived) + " weeks  ·  " + pct + "% of 80y";
+get("totals").textContent = routes.length + " trips · " + Object.keys(visits).length + " weeks";
 
-function showSelection() {
-  showWeek(chosenWeek || weeks[weeksLived]);
-  if (chosenWeek && matchMedia("(max-width:970px)").matches) {
-    detail.scrollIntoView({block:"center"});
-  }
-}
-
-function selectTrip(index) {
-  const active = filter === index ? null : index;
-  highlight(active);
-  chosenWeek = active === null ? null : weeks.find(w => w.travel?.some(s => s[0] === index));
-  showSelection();
-}
-
-function renderPlaces(events) {
-  const tag = element("div", "places-note", "Home from the month shown. Mint marks weeks away, including short visits. Pick a trip to find it on the grid.");
-  legend.append(tag);
-  const homes = element("div", "homes");
-  for (const [i, place] of events.entries()) {
-    const row = element("button", "leg home");
-    const dot = element("span", "dot");
-    dot.style.backgroundColor = place.color;
-    row.dataset.name = place.name;
-    row.dataset.stay = "stay-" + i;
-    row.append(dot, element("span", "name", place.name),
-      element("span", "share", place.label || fmtDate(place.startDate)));
-    row.addEventListener("click", () => {
-      highlight(filter === row.dataset.stay ? null : row.dataset.stay);
-      chosenWeek = filter ? weeks.find(w => w.cell.classList.contains("hl")) : null;
-      showSelection();
-    });
-    homes.append(row);
-  }
-  legend.append(homes);
-  const title = element("h2", "trip-heading", "Trips");
-  const dot = element("span", "dot");
-  dot.style.backgroundColor = travelColor;
-  title.prepend(dot);
-  legend.append(title);
-  const list = element("div", "trips");
-  for (let i = routes.length - 1; i >= 0; --i) {
-    const [when, route] = routes[i];
-    const row = element("button", "trip");
-    row.dataset.trip = i;
-    row.append(element("span", "share", when), element("span", "route", route));
-    row.addEventListener("click", () => selectTrip(i));
-    list.append(row);
-  }
-  legend.append(list);
-}
-
-function showWeek({ cell, start, travel }) {
-  const current = cell.classList.contains("w-now");
-  const date = start.toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
-  detail.replaceChildren(
-    element("span", "", current ? "This week" : "Week " + cell.dataset.week),
-    element("span", "", date + " · age " + cell.dataset.age),
-    element("strong", "", travel ? routeLabel(travel) : cell.dataset.event)
-  );
-  for (const note of new Set((travel || []).map(stop => stop[2]).filter(Boolean))) {
-    detail.append(element("small", "", note));
-  }
-}
-
-function highlight(name) {
-  filter = name;
-  grid.classList.toggle("filtered", name !== null);
-  for (const { cell, travel } of weeks) {
-    const hit = typeof name === "number" ? travel?.some(s => s[0] === name) : (cell.dataset.stay || cell.dataset.event) === name;
-    cell.classList.toggle("hl", !!hit);
-  }
-  for (const row of legend.querySelectorAll("button")) {
-    row.setAttribute("aria-pressed", row.dataset.trip !== undefined ? Number(row.dataset.trip) === name : (row.dataset.stay || row.dataset.name) === name);
-  }
-}
-
-function showView(key) {
-  for (const button of nav.children) button.setAttribute("aria-pressed", button.textContent === key);
-  // A transition week takes the new chapter, including a midweek start.
-  const events = views[key];
-  const counts = new Map();
-  chosenWeek = null;
-  const places = key === "Places";
-  legend.classList.toggle("places", places);
-  for (const week of weeks) {
-    const { cell, start } = week;
-    delete cell.dataset.stay;
-    week.travel = places && start <= today ? visits[cell.dataset.date] : null;
-    if (week.travel) {
-      cell.dataset.event = "Trip · " + routeLabel(week.travel);
-      cell.style.backgroundColor = travelColor;
-      continue;
+// Put each Monday in exactly one row. The chapter that starts midweek wins.
+for (let age=0; age<=currentAge; age++) {
+  const row = make("div","row" + (age%5===0 ? " major" : "") + (age===currentAge ? " current" : ""));
+  const track = make("div","track");
+  const year = make("span","year",startYear + age);
+  row.append(year,make("span","age",age),track);
+  grid.append(row);
+  const items = [], labels = [];
+  rows.push({row,track,items,labels});
+  const first = Math.ceil((birthday(age) - birthDate)/MS_WEEK);
+  const limit = Math.ceil((birthday(age+1) - birthDate)/MS_WEEK);
+  for (let i=first; i<limit; i++) {
+    const start = new Date(+birthDate + i*MS_WEEK);
+    const slot = make("div","week");
+    const cell = make("span","w");
+    slot.append(cell);
+    track.append(slot);
+    if (i>weeksLived) { slot.classList.add("future"); continue; }
+    const end = Math.min(+today,+start+MS_WEEK-1);
+    const at = events => events.findLast(e => e.startDate<=end && e.endDate>=start);
+    const chapter = at(chapters), home = at(views.Places), project = at(views.Projects);
+    const iso = start.toISOString().slice(0,10);
+    const travel = visits[iso], trip = travel?.[0][0];
+    const week = {i,start,age,slot,cell,chapter,home,project,travel,trip,col:i-first};
+    weeks.push(week);
+    items.push(week);
+    cell.dataset.date = iso;
+    cell.dataset.week = i+1;
+    if (chapter) {
+      cell.dataset.name = chapter.name;
+      cell.style.setProperty("--color",colors.get(chapter.name));
     }
-    const end = Math.min(+today, +start + MS_WEEK - 1);
-    const event = start > today ? null : events.findLast(e => e.startDate <= end && e.endDate >= start);
-    if (places && event) cell.dataset.stay = "stay-" + events.indexOf(event);
-    cell.dataset.event = event?.name || "";
-    cell.style.backgroundColor = event?.color || (start > today ? "var(--future)" : "var(--quiet)");
-    if (event) counts.set(event.name, (counts.get(event.name) || 0) + 1);
+    if (i===weeksLived) cell.classList.add("now");
+    if (travel) {
+      const bead = make("i","dot");
+      if (visits[new Date(+start+MS_WEEK).toISOString().slice(0,10)]?.[0][0] === trip)
+        slot.classList.add("continues");
+      slot.append(bead);
+      bead.addEventListener("click", e => { e.stopPropagation(); choose(trip); });
+      slot.dataset.trip = trip;
+    }
   }
-  legend.replaceChildren();
-  if (places) renderPlaces(events);
-  else for (const name of [...counts.keys()].reverse()) {
-    const periods = events.filter(e => e.name === name);
-    const first = periods[0], last = periods.at(-1);
-    const row = element("button", "leg");
-    row.dataset.name = name;
-    const dot = element("span", "dot");
-    dot.style.backgroundColor = first.color;
-    const dates = first.label || [fmtDate(first.startDate), last.endDate === today ? "now" : fmtDate(last.endDate)].join(" – ");
-    const share = (100 * counts.get(name) / (weeksLived + 1)).toFixed(1);
-    row.append(dot, element("span", "name", name), element("span", "share", share + "%"), element("span", "meta", dates));
-    row.addEventListener("click", () => highlight(filter === name ? null : name));
-    legend.append(row);
+  track.addEventListener("pointermove", e => {
+    if (e.pointerType==="mouse" && !e.target.closest(".project,.dot")) inspect(atPointer(e),false);
+  });
+  function atPointer(e) {
+    const rect = track.getBoundingClientRect();
+    return items[Math.floor(53*(e.clientX-rect.left)/rect.width)];
   }
-  highlight(null);
-  showWeek(weeks[weeksLived]);
+  track.addEventListener("pointerleave",()=>show(pinned,filter));
+  track.addEventListener("click", e => {
+    const week = atPointer(e);
+    if (week) inspect(week,true);
+  });
+  const active = items.filter(w => w.project);
+  if (active.length) {
+    const rule = make("button","project");
+    rule.style.left = active[0].col/53*100+"%";
+    rule.style.width = "calc(" + active.length/53*100+"% - 1px)";
+    rule.setAttribute("aria-label",active[0].project.name);
+    rule.tabIndex = -1;
+    rule.onclick = e => { e.stopPropagation(); choose(active[0].project); };
+    track.append(rule);
+    row.style.paddingBottom = "5px";
+  }
+}
+function bind(button,key) {
+  keys.push({button,key});
+  button.setAttribute("aria-pressed","false");
+  button.onclick = () => choose(key,button);
+  return button;
+}
+function matches(w,key) {
+  return typeof key==="number" ? w.trip===key : typeof key==="string" ?
+    w.chapter?.name===key : key===w.home || key===w.project;
+}
+for (const key of [...colors.keys(),...views.Projects]) {
+  const hits = weeks.filter(w => matches(w,key));
+  if (!hits.length) continue;
+  const project = typeof key!=="string";
+  const label = bind(make("button","label" + (project ? " project-name" : "")), key);
+  const entry = make("span","entry");
+  const swatch = make("i",project ? "line" : "swatch");
+  if (!project) swatch.style.setProperty("--color",colors.get(key));
+  entry.append(swatch,project ? key.name : key);
+  label.append(entry,make("span","num",count(hits.length)),make("span","num",share(hits.length)));
+  label.setAttribute("aria-label", (project ? key.name : key) + ", " + hits.length + " weeks, " + share(hits.length));
+  let r = hits[0].age;
+  while (rows[r]?.row.querySelector(".label")) r++;
+  rows[r]?.row.append(label);
+}
+for (const home of views.Places) {
+  const hits = weeks.filter(w => matches(w,home));
+  if (!hits.length) continue;
+  const button = bind(make("button","home",home.name),home);
+  grid.append(button);
+  const first = hits[0];
+  homes.push({button,first});
+  if (first.i) {
+    const move = make("span","move",fmtDate(home.startDate));
+    move.style.left = first.col/53*100+"%";
+    rows[first.age].track.append(move);
+  }
+}
+routes.forEach(([when,route],i) => {
+  const line = bind(make("button","route"),i);
+  line.append(make("span","when",when),make("span","path",route));
+  get("routes").append(line);
+  for (const {row,items,labels} of rows) {
+    const hits = items.filter(w => w.trip===i);
+    if (!hits.length) continue;
+    const label = bind(make("button","trip-label",captions[i] || route),i);
+    label.dataset.id = i;
+    label.setAttribute("aria-label",when+" · "+route);
+    row.append(label);
+    labels.push({label,hits});
+  }
+});
+
+// Pack trip names next to their dots. Use a second line only for a cluster.
+// Keep the text and all other marks out of the occupied week columns.
+function layout() {
+  const narrow = matchMedia("(max-width:820px)").matches;
+  const phone = matchMedia("(max-width:540px)").matches;
+  get("months").replaceChildren();
+  for (let m=0;m<13;m++) {
+    if (phone && m%2) continue;
+    const d = dateUTC(startYear,3+m, m===0 ? 23 : m===12 ? 7 : 15);
+    const month = make("span","",fmtDate(d).slice(0,3));
+    month.style.left = (d-birthDate)/MS_WEEK/53*100+"%";
+    get("months").append(month);
+  }
+  for (const {row,track,labels} of rows) {
+    const size = track.getBoundingClientRect().width;
+    const pitch = size/53;
+    const mark = track.querySelector(".move");
+    const limit = size + (narrow ? 0 : Math.min(115,row.clientWidth-track.offsetLeft-size-5));
+    const gap = phone ? 3 : 5;
+    const occupied = [];
+    if (mark) {
+      const l = mark.offsetLeft;
+      occupied.push([l-gap,l+mark.offsetWidth+gap]);
+    }
+    const names = labels.map(({label,hits})=>{
+      label.textContent = phone && hits[0].trip===5 ? "Europe" : captions[hits[0].trip];
+      const left = pitch*(hits[0].col+.5)-1;
+      const right = pitch*(hits.at(-1).col+.5)-1;
+      const pin = (left+right)/2;
+      const width = Math.ceil(label.getBoundingClientRect().width);
+      occupied.push([left-gap,right+gap]);
+      return {label,width,pin,left,right};
+    });
+    function available(x,width,boxes) {
+      return x>=0 && x+width<=limit && boxes.every(([a,b])=>x+width<=a-1 || x>=b+1);
+    }
+    const above = [];
+    for (const item of names) {
+      const {label,left,right,width,pin} = item;
+      const after = right+gap+2, before = left-gap-2-width;
+      const x = [after,before].find(x => available(x,width,occupied));
+      if (x!==undefined) {
+        occupied.push([x-gap*2,x+width+gap*2]);
+        item.x=x;
+        item.tier=0;
+      } else {
+        above.push(item);
+      }
+    }
+    // Place upper names in order with stems only through unoccupied space.
+    const shelves = [];
+    for (const [j,item] of above.entries()) {
+      const {pin,width} = item;
+      let tier=0;
+      for (;;tier++) {
+        const shelf = shelves[tier] || [];
+        const low = Math.max(0,pin-width+1);
+        // Do not run a later stem through this label. Short close trips
+        // form a staircase with the first name extending to the left.
+        const edge = above[j+1] ? above[j+1].pin-3 : limit;
+        const high = Math.min(pin-3,edge-width);
+        const options = [Math.min(high,Math.max(low,pin-width/2)),low,high,...shelf.map(box=>box[1]+1)];
+        const x=options.find(x=>x>=low && x<=high && available(x,width,shelf));
+        if (x!==undefined || tier>=above.length) {
+          item.x=x ?? Math.max(0,high);
+          item.tier=tier+1;
+          shelf.push([item.x-gap,item.x+width+gap]);
+          shelves[tier]=shelf;
+          break;
+        }
+      }
+    }
+    for (const {label,x,tier,pin} of names) {
+      label.style.left = track.offsetLeft + x + "px";
+      label.style.bottom = track.offsetHeight + tier*14 + (track.querySelector(".project") ? 5 : 0) + "px";
+      label.style.setProperty("--pin",pin-x+"px");
+      label.style.setProperty("--stem",tier ? (tier*14-10)+"px" : "0");
+    }
+    track.style.marginTop = labels.length ? 15+shelves.length*14+"px" : "0";
+    for (const axis of row.querySelectorAll(narrow ? ".year,.age" : ".year,.age,.label"))
+      axis.style.marginTop=track.style.marginTop;
+    const label=row.querySelector(".label");
+    if (narrow && label) label.style.marginTop="0";
+    row.style.paddingTop=narrow && label ? "3px" : "";
+  }
+  for (const [j,{button,first}] of homes.entries()) {
+    const y = j ? rows[first.age].track.offsetTop+rows[first.age].row.offsetTop : 0;
+    const following = homes[j+1]?.first;
+    const bottom = following ? rows[following.age].track.offsetTop+rows[following.age].row.offsetTop : grid.offsetHeight;
+    button.style.top = y+1+"px";
+    button.style.height = bottom-y-4+"px";
+  }
+}
+layout();
+window.addEventListener("resize",layout);
+document.fonts.ready.then(layout);
+
+let pinned = weeks[weeksLived], active, activeKey, filter=null;
+function tripNotes(id) {
+  return [...new Set(weeks.filter(w=>w.trip===id).flatMap(w=>w.travel.map(stop=>stop[2]).filter(Boolean)))];
+}
+function show(w,key=null) {
+  if (active===w && activeKey===key) return;
+  activeKey=key;
+  active?.slot.classList.remove("active");
+  active=w;
+  w.slot.classList.add("active");
+  const title = w.i===weeksLived ? "This week" : "Week "+count(w.i+1);
+  const age = w.i===weeksLived ? currentAge : w.age;
+  const line = make("span","date",title+" · "+date(w.start)+" · age "+age);
+  const summary = [w.chapter?.name || "No chapter recorded",w.home?.name,w.project?.name].filter(Boolean);
+  detail.replaceChildren(line,make("strong","",summary.join(" · ")));
+  if (typeof key==="number") {
+    const notes = tripNotes(key);
+    line.textContent = routes[key][0]+" · "+summary.join(" · ");
+    detail.replaceChildren(line,make("strong","",routes[key][1]));
+    if (notes.length) detail.append(make("small","",notes.join(" · ")));
+  } else if (w.travel) {
+    detail.append(make("small","",w.travel.map(stop => stop[2] ? "("+stop[2]+")" : stop[1]).join(" → ")));
+  }
+  if (typeof key==="string" || (key && typeof key==="object")) {
+    const events = typeof key==="string" ? chapters.filter(c => c.name===key) : [key];
+    const last = events.at(-1);
+    const total = weeks.filter(item => matches(item,key)).length;
+    line.textContent = range({startDate:events[0].startDate,endDate:last.endDate}) +
+      " · " + count(total) + " weeks · " + share(total);
+    detail.replaceChildren(line,make("strong","",typeof key==="string" ? key : key.name));
+  }
+  get("prev").disabled = !w.i;
+  get("next").disabled = w.i===weeksLived;
+}
+function select(key) {
+  filter=key;
+  grid.classList.toggle("filtered",key!==null);
+  for (const w of weeks) w.slot.classList.toggle("hit",key!==null && matches(w,key));
+  for (const k of keys) k.button.setAttribute("aria-pressed",k.key===key);
+}
+function choose(key,source) {
+  select(filter===key ? null : key);
+  pinned = filter===null ? weeks[weeksLived] : weeks.find(w=>matches(w,key));
+  show(pinned,filter);
+  if (source?.classList.contains("route") && filter!==null) reveal();
+}
+function inspect(w,save) {
+  if (!w) return;
+  if (save) {
+    pinned=w;
+    if (filter!==null) select(null);
+  }
+  show(w);
+}
+// A phone may redirect a tap to a nearby button. Resolve a stationary
+// tap on a week at its original coordinates and leave scrolling alone.
+let touch;
+grid.addEventListener("touchstart", e => {
+  touch=e.touches.length===1 ? e.touches[0] : null;
+},{passive:true});
+grid.addEventListener("touchcancel",()=>{ touch=null; });
+grid.addEventListener("touchend", e => {
+  const start=touch;
+  touch=null;
+  const end=e.changedTouches[0];
+  if (!start || !e.cancelable || e.touches.length ||
+      Math.hypot(end.clientX-start.clientX,end.clientY-start.clientY)>7) return;
+  const target=document.elementFromPoint(start.clientX,start.clientY);
+  const number=target?.closest(".week")?.querySelector(".w")?.dataset.week;
+  if (!number || target.closest(".dot")) return;
+  e.preventDefault();
+  inspect(weeks[number-1],true);
+},{passive:false});
+function reveal() {
+  const r = pinned.slot.getBoundingClientRect();
+  if (r.top<30 || r.bottom>get("reader").getBoundingClientRect().top)
+    pinned.slot.scrollIntoView({block:"center"});
 }
 
-renderHUD();
-renderGrid();
-for (const key of Object.keys(views)) {
-  const btn = element("button", "", key);
-  btn.addEventListener("click", () => showView(key));
-  nav.append(btn);
+function step(delta) {
+  inspect(weeks[Math.min(weeksLived,Math.max(0,pinned.i+delta))],true);
+  reveal();
 }
-for (const event of ["pointerover", "click"]) {
-  grid.addEventListener(event, e => {
-    if (e.target.dataset.week) showWeek(weeks[e.target.dataset.week - 1]);
-  });
-}
-grid.addEventListener("pointerleave", e => {
-  if (e.pointerType === "mouse") showWeek(chosenWeek || weeks[weeksLived]);
+get("prev").onclick=()=>step(-1);
+get("next").onclick=()=>step(1);
+get("reset").onclick=()=>{ inspect(weeks[weeksLived],true); reveal(); };
+document.addEventListener("keydown",e=>{
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const row = rows[pinned.age + (e.key==="ArrowUp" ? -1 : 1)];
+  const adjacent = row?.items[pinned.col] || row?.items.at(-1);
+  const vertical = adjacent ? adjacent.i-pinned.i : 0;
+  const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:vertical,ArrowDown:vertical}[e.key];
+  if (delta!==undefined) { e.preventDefault(); step(delta); }
+  if (e.key==="Escape") inspect(weeks[weeksLived],true);
 });
-showView("Chapters");
+show(pinned);
