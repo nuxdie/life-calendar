@@ -37,9 +37,10 @@ const chapters = [
   { name: "Summer Vacation", startDate: dateUTC(2008, 6, 1), endDate: dateUTC(2008, 7, 31), color: "#f2db74" },
   { name: "College", startDate: dateUTC(2008, 8, 1), endDate: dateUTC(2009, 5, 30), color: "#8e78d5" },
   { name: "Summer Vacation", startDate: dateUTC(2009, 6, 1), endDate: dateUTC(2009, 7, 31), color: "#f2db74" },
-  { name: "College", startDate: dateUTC(2009, 8, 1), endDate: dateUTC(2010, 5, 30), color: "#8e78d5" },
-  { name: "Army", startDate: dateUTC(2010, 6, 1), endDate: dateUTC(2011, 5, 30), color: "#c55656" },
-  { name: "Mechnikov Research Institute", startDate: dateUTC(2011, 9, 1), endDate: dateUTC(2014, 6, 31), color: "#6577c4" },
+  { name: "College", startDate: dateUTC(2009, 8, 1), endDate: dateUTC(2010, 5, 20), color: "#8e78d5" },
+  { name: "Army", startDate: dateUTC(2010, 5, 21), endDate: dateUTC(2011, 5, 20), color: "#c55656" },
+  { name: "Looking for freelance work", startDate: dateUTC(2011, 5, 21), endDate: dateUTC(2011, 7, 22), color: "#77bf85" },
+  { name: "Mechnikov Research Institute", startDate: dateUTC(2011, 7, 23), endDate: dateUTC(2014, 6, 31), color: "#6577c4" },
   { name: "Playflock", startDate: dateUTC(2014, 7, 1), endDate: dateUTC(2015, 7, 31), color: "#de6f9a" },
   { name: "Rambler & LiveJournal", startDate: dateUTC(2015, 7, 1), endDate: dateUTC(2017, 5, 30), color: "#d58e49" },
   { name: "Booking.com", startDate: dateUTC(2017, 7, 1), endDate: dateUTC(2024, 3, 30), color: "#3560b7" },
@@ -137,7 +138,7 @@ const captions = [
 ];
 const palette = [
   "#c78e4d", "#639d84", "#e7bb55", "#428e9c", "#7472a8", "#bb6357",
-  "#7087a0", "#b46589", "#b7824e", "#326da1", "#78994e", "#d45936"
+  "#648680", "#7087a0", "#b46589", "#b7824e", "#326da1", "#78994e", "#d45936"
 ];
 const colors = new Map([...new Set(chapters.map(c => c.name))].map((name,i) => [name,palette[i]]));
 const get = id => document.getElementById(id);
