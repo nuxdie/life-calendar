@@ -147,6 +147,7 @@ function make(tag, cls, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
+let privateView = false;
 const grid = get("grid"), detail = get("detail");
 const weeks = [], rows = [], homes = [], keys = [];
 const startYear = birthDate.getUTCFullYear();
@@ -234,7 +235,7 @@ function bind(button,key) {
 }
 function matches(w,key) {
   return typeof key==="number" ? w.trip===key : typeof key==="string" ?
-    w.chapter?.name===key : key===w.home || key===w.project;
+    w.chapter?.name===key : key===w.home || key===w.project || (key?.kind==="rel" && w.rel?.name===key.name);
 }
 for (const key of [...colors.keys(),...views.Projects]) {
   const hits = weeks.filter(w => matches(w,key));
@@ -296,7 +297,7 @@ function layout() {
     const size = track.getBoundingClientRect().width;
     const pitch = size/53;
     const mark = track.querySelector(".move");
-    const limit = size + (narrow ? 0 : Math.min(115,row.clientWidth-track.offsetLeft-size-5));
+    const limit = privateView ? size : size + (narrow ? 0 : Math.min(115,row.clientWidth-track.offsetLeft-size-5));
     const gap = phone ? 3 : 5;
     const occupied = [];
     if (mark) {
@@ -353,7 +354,7 @@ function layout() {
     }
     for (const {label,x,tier,pin} of names) {
       label.style.left = track.offsetLeft + x + "px";
-      label.style.bottom = track.offsetHeight + tier*14 + (track.querySelector(".project") ? 5 : 0) + "px";
+      label.style.bottom = privateView ? (row.offsetHeight-track.offsetTop+tier*14)+"px" : track.offsetHeight + tier*14 + (track.querySelector(".project") ? 5 : 0) + "px";
       label.style.setProperty("--pin",pin-x+"px");
       label.style.setProperty("--stem",tier ? (tier*14-10)+"px" : "0");
     }
@@ -364,6 +365,7 @@ function layout() {
     if (narrow && label) label.style.marginTop="0";
     row.style.paddingTop=narrow && label ? "3px" : "";
   }
+  if (privateView) return draw();
   for (const [j,{button,first}] of homes.entries()) {
     const y = j ? rows[first.age].track.offsetTop+rows[first.age].row.offsetTop : 0;
     const following = homes[j+1]?.first;
@@ -399,7 +401,7 @@ function show(w,key=null) {
   } else if (w.travel) {
     detail.append(make("small","",w.travel.map(stop => stop[2] ? "("+stop[2]+")" : stop[1]).join(" → ")));
   }
-  if (typeof key==="string" || (key && typeof key==="object")) {
+  if (typeof key==="string" || (key && typeof key==="object" && key.kind!=="rel")) {
     const events = typeof key==="string" ? chapters.filter(c => c.name===key) : [key];
     const last = events.at(-1);
     const total = weeks.filter(item => matches(item,key)).length;
@@ -407,6 +409,7 @@ function show(w,key=null) {
       " · " + count(total) + " weeks · " + share(total);
     detail.replaceChildren(line,make("strong","",typeof key==="string" ? key : key.name));
   }
+  if (privateView) extras(w,key);
   get("prev").disabled = !w.i;
   get("next").disabled = w.i===weeksLived;
 }
@@ -419,6 +422,7 @@ function select(key) {
 function choose(key,source) {
   select(filter===key ? null : key);
   pinned = filter===null ? weeks[weeksLived] : weeks.find(w=>matches(w,key));
+  if (privateView && pinned.age<expandedRows && !expanded) fold(true);
   show(pinned,filter);
   if (source?.classList.contains("route") && filter!==null) reveal();
 }
@@ -450,6 +454,7 @@ grid.addEventListener("touchend", e => {
   inspect(weeks[number-1],true);
 },{passive:false});
 function reveal() {
+  if (privateView && pinned.age<expandedRows && !expanded) fold(true);
   const r = pinned.slot.getBoundingClientRect();
   if (r.top<30 || r.bottom>get("reader").getBoundingClientRect().top)
     pinned.slot.scrollIntoView({block:"center"});
@@ -463,6 +468,7 @@ get("prev").onclick=()=>step(-1);
 get("next").onclick=()=>step(1);
 get("reset").onclick=()=>{ inspect(weeks[weeksLived],true); reveal(); };
 document.addEventListener("keydown",e=>{
+  if (e.target.closest("dialog")) return;
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   const row = rows[pinned.age + (e.key==="ArrowUp" ? -1 : 1)];
   const adjacent = row?.items[pinned.col] || row?.items.at(-1);

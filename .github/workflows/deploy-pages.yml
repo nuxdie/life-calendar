@@ -28,7 +28,7 @@ jobs:
           enablement: true
 
       - name: Prepare static artifact
-        run: mkdir dist && cp index.html styles.css script.js CNAME .nojekyll dist/
+        run: mkdir dist && cp index.html styles.css script.js layers.js layers.css layers.bin sql-wasm.js sql-wasm.wasm sql-LICENSE.txt CNAME .nojekyll dist/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
